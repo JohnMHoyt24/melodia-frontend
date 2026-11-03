@@ -1,11 +1,19 @@
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  type FormEvent,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { Pin, Plus, Send, X } from "lucide-react";
+import { ArrowDown, Pin, Plus, Send, X } from "lucide-react";
 import { LibraryButton } from "../components/LibraryButton";
 import { ArtistCard } from "../components/ui/ArtistCard";
 import { Button } from "../components/ui/Button";
 import { DisplayHeading } from "../components/ui/DisplayHeading";
 import { Equalizer } from "../components/ui/Equalizer";
+import { RevealText } from "../components/ui/RevealText";
 import { useLibrary } from "../lib/useLibrary";
 import {
   api,
@@ -22,6 +30,14 @@ const DEFAULT_PROMPTS = [
   "Find artists similar to my library",
   "Surprise me with something different",
 ];
+
+function prefersReducedMotion() {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function addTo(set: Set<string>, id: string) {
+  return new Set(set).add(id);
+}
 
 function readPinned() {
   try {
@@ -53,6 +69,12 @@ export function Chat() {
   // must not refetch it over the in-progress messages, and a turn whose thread the user
   // has left must stop updating the screen.
   const streamingThreadRef = useRef<string | null>(null);
+  // Where to scroll once the next messages update renders (see the layout effect below).
+  const pendingScrollRef = useRef<"bottom" | string | null>(null);
+  const endRef = useRef<HTMLDivElement>(null);
+  const [atEnd, setAtEnd] = useState(true);
+  // Messages that arrived during this visit (vs. loaded history): these animate in.
+  const [liveIds, setLiveIds] = useState<Set<string>>(new Set());
 
   function togglePinned() {
     const next = !pinned;
@@ -83,16 +105,48 @@ export function Chat() {
     api
       .getThread(threadId)
       .then((thread) => {
+        pendingScrollRef.current = "bottom";
+        setLiveIds(new Set());
         setMessages(thread.messages);
         setThreadLoadState("idle");
       })
       .catch(() => setThreadLoadState("error"));
   }, [threadId]);
 
-  useEffect(() => {
-    if (messages.length === 0) return;
-    formRef.current?.scrollIntoView({ block: "end" });
+  // Scrolling happens only on the user's own actions, never as a reply streams in - the
+  // reader stays where they are and scrolls on as they read, like ChatGPT/Claude:
+  // opening a thread jumps (no animation) to its latest turn; sending glides the new
+  // message to the top of the screen so the reply unfolds below it.
+  useLayoutEffect(() => {
+    const target = pendingScrollRef.current;
+    if (target === null) return;
+    pendingScrollRef.current = null;
+    if (target === "bottom") {
+      endRef.current?.scrollIntoView({ block: "end", behavior: "instant" });
+      return;
+    }
+    const element = document.querySelector(`[data-message-id="${target}"]`);
+    element?.scrollIntoView({
+      block: "start",
+      behavior: prefersReducedMotion() ? "instant" : "smooth",
+    });
   }, [messages]);
+
+  // "Jump to latest" shows while the end of the conversation is out of view.
+  useEffect(() => {
+    const end = endRef.current;
+    if (!end) return;
+    const observer = new IntersectionObserver(([entry]) => setAtEnd(entry.isIntersecting));
+    observer.observe(end);
+    return () => observer.disconnect();
+  }, []);
+
+  function jumpToLatest() {
+    endRef.current?.scrollIntoView({
+      block: "end",
+      behavior: prefersReducedMotion() ? "instant" : "smooth",
+    });
+  }
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -111,6 +165,8 @@ export function Chat() {
       sources: null,
       created_at: new Date().toISOString(),
     };
+    pendingScrollRef.current = optimisticUserMessage.id;
+    setLiveIds((prev) => addTo(prev, optimisticUserMessage.id));
     setMessages((prev) => [...prev, optimisticUserMessage]);
 
     // Sentinel for a new thread until the server says which id it got.
@@ -134,6 +190,7 @@ export function Chat() {
       onMessage: (message: ChatMessage) => {
         if (!isCurrent(currentKey)) return;
         replyId = message.id;
+        setLiveIds((prev) => addTo(prev, message.id));
         setMessages((prev) => [...prev, { ...message, recommended_artists: [] }]);
         setSendState("verifying");
       },
@@ -146,7 +203,15 @@ export function Chat() {
       },
       onDone: (message: ChatMessage) => {
         if (!isCurrent(currentKey)) return;
-        updateReply(() => message);
+        // Keep the cards in the order they streamed in, so none jump into a new slot now;
+        // the saved order (Gemini's) is what a reload shows.
+        updateReply((streamed) => {
+          const streamedOrder = (streamed.recommended_artists ?? []).map((a) => a.id);
+          const final = [...(message.recommended_artists ?? [])].sort(
+            (a, b) => streamedOrder.indexOf(a.id) - streamedOrder.indexOf(b.id),
+          );
+          return { ...message, recommended_artists: final };
+        });
       },
     };
 
@@ -259,13 +324,21 @@ export function Chat() {
 
         {messages.length > 0 && (
           <div className="message-list">
-            {messages.map((message) => (
-              <div key={message.id} className={`message message--${message.role}`}>
-                <p className="message-content">{message.content}</p>
+            {messages.map((message) => {
+              const live = liveIds.has(message.id);
+              return (
+              <div
+                key={message.id}
+                data-message-id={message.id}
+                className={`message message--${message.role}${live ? " message--live" : ""}`}
+              >
+                <p className="message-content">
+                  <RevealText text={message.content} animate={live && message.role === "assistant"} />
+                </p>
                 {message.recommended_artists && message.recommended_artists.length > 0 && (
                   <ul className="artist-grid">
-                    {message.recommended_artists.map((artist) => (
-                      <li key={artist.id}>
+                    {message.recommended_artists.map((artist, index) => (
+                      <li key={artist.id} style={{ "--i": index } as CSSProperties}>
                         <ArtistCard
                           id={artist.id}
                           name={artist.name}
@@ -308,7 +381,8 @@ export function Chat() {
                   </p>
                 )}
               </div>
-            ))}
+              );
+            })}
             {sendState === "sending" && (
               <p className="feedback thinking" role="status">
                 <Equalizer />
@@ -316,6 +390,13 @@ export function Chat() {
               </p>
             )}
           </div>
+        )}
+
+        {messages.length > 0 && !atEnd && (
+          <button type="button" className="jump-to-latest" onClick={jumpToLatest}>
+            <ArrowDown size={16} aria-hidden="true" />
+            Jump to latest
+          </button>
         )}
 
         {error && <p className="feedback feedback--error">{error}</p>}
@@ -339,6 +420,7 @@ export function Chat() {
             )}
           </Button>
         </form>
+        <div ref={endRef} aria-hidden="true" />
       </section>
     </div>
   );

@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { type CSSProperties, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { CharacteristicBars } from "../components/CharacteristicBars";
+import { AutoHeight } from "../components/ui/AutoHeight";
 import { Button } from "../components/ui/Button";
 import { DisplayHeading } from "../components/ui/DisplayHeading";
 import { CoverArt } from "../components/ui/CoverArt";
@@ -14,6 +15,33 @@ import { useLibrary } from "../lib/useLibrary";
 type LoadState = "loading" | "done" | "error";
 type AlbumsLoadState = "idle" | "loading" | "error";
 type AnalysisState = "pending" | "failed";
+
+function TracklistSkeleton() {
+  return (
+    <div className="tracklist-skeleton" aria-hidden="true">
+      {[78, 62, 70, 55].map((width) => (
+        <span key={width} className="skeleton skeleton-line" style={{ width: `${width}%` }} />
+      ))}
+      <span className="visually-hidden">Loading tracklist...</span>
+    </div>
+  );
+}
+
+function AlbumSkeletons({ count }: { count: number }) {
+  return (
+    <div className="albums" aria-hidden="true">
+      {Array.from({ length: count }, (_, index) => (
+        <div key={index} className="album card">
+          <span className="skeleton album-cover" />
+          <div className="album-body">
+            <span className="skeleton skeleton-line skeleton-line--heading" />
+            <TracklistSkeleton />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export function ArtistPage() {
   const { artistId } = useParams<{ artistId: string }>();
@@ -128,9 +156,18 @@ export function ArtistPage() {
 
   if (state === "loading") {
     return (
-      <section id="artist">
+      <section id="artist" aria-busy="true">
         {backLink}
-        <p className="feedback">Loading artist...</p>
+        <p className="visually-hidden" role="status">
+          Loading artist...
+        </p>
+        {/* Same footprint as the real hero, so the page doesn't reflow when it arrives. */}
+        <div className="artist-hero artist-hero--skeleton" aria-hidden="true">
+          <span className="skeleton artist-hero-art" />
+          <span className="skeleton skeleton-line skeleton-line--title" />
+          <span className="skeleton skeleton-line skeleton-line--short" />
+        </div>
+        <AlbumSkeletons count={2} />
       </section>
     );
   }
@@ -198,11 +235,16 @@ export function ArtistPage() {
           )}
         </div>
       )}
+      {artist.albums.length === 0 && albumsState === "loading" && <AlbumSkeletons count={3} />}
 
       {artist.albums.length > 0 && (
         <div className="albums">
-          {artist.albums.map((album) => (
-            <div key={album.id} className="album card">
+          {artist.albums.map((album, index) => (
+            <div
+              key={album.id}
+              className="album card album--enter"
+              style={{ "--i": Math.min(index, 8) } as CSSProperties}
+            >
               <CoverArt name={album.title} src={album.cover_url} className="album-cover" />
               <div className="album-body">
                 <h2>
@@ -214,17 +256,21 @@ export function ArtistPage() {
                     </span>
                   )}
                 </h2>
-                {album.tracks.length > 0 ? (
-                  <ol className="tracklist">
-                    {album.tracks.map((track) => (
-                      <li key={track.id}>{track.title}</li>
-                    ))}
-                  </ol>
-                ) : tracksLoadedFor.has(album.id) ? (
-                  <p className="feedback">No tracklist found for this album.</p>
-                ) : (
-                  <p className="feedback">Loading tracklist...</p>
-                )}
+                {/* Tracklists arrive one album at a time; growing into place keeps the
+                    albums below from lurching down each time one lands. */}
+                <AutoHeight>
+                  {album.tracks.length > 0 ? (
+                    <ol className="tracklist tracklist--enter">
+                      {album.tracks.map((track) => (
+                        <li key={track.id}>{track.title}</li>
+                      ))}
+                    </ol>
+                  ) : tracksLoadedFor.has(album.id) ? (
+                    <p className="feedback">No tracklist found for this album.</p>
+                  ) : (
+                    <TracklistSkeleton />
+                  )}
+                </AutoHeight>
               </div>
             </div>
           ))}

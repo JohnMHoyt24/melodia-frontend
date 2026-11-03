@@ -223,6 +223,16 @@ textarea.input {
   background: var(--surface-2);
 }
 
+/* Fades in once loaded (see CoverArt); the background above shows until then. */
+.cover-art--image {
+  opacity: 0;
+  transition: opacity 400ms ease-out;
+}
+
+.cover-art--image.is-loaded {
+  opacity: 1;
+}
+
 /* Artist card */
 
 .card {

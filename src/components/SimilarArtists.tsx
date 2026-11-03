@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { type CSSProperties, useEffect, useState } from "react";
 import { api, type SimilarArtist } from "../lib/api";
 import { ArtistCard } from "./ui/ArtistCard";
 
@@ -19,7 +19,27 @@ export function SimilarArtists({ artistId }: { artistId: string }) {
       .catch(() => setState("error"));
   }, [artistId]);
 
-  if (state === "loading") return <p className="feedback">Finding similar artists...</p>;
+  if (state === "loading") {
+    return (
+      <div className="similar-artists" aria-busy="true">
+        <h2>Similar in your library</h2>
+        <p className="visually-hidden" role="status">
+          Finding similar artists...
+        </p>
+        <ul className="similar-strip" aria-hidden="true">
+          {[0, 1, 2].map((index) => (
+            <li key={index}>
+              <div className="artist-card artist-card--tile card">
+                <span className="skeleton artist-card-art skeleton-square" />
+                <span className="skeleton skeleton-line" />
+                <span className="skeleton skeleton-line skeleton-line--short" />
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  }
   if (state === "error") {
     return <p className="feedback feedback--error">Couldn't load similar artists.</p>;
   }
@@ -35,8 +55,8 @@ export function SimilarArtists({ artistId }: { artistId: string }) {
     <div className="similar-artists">
       <h2>Similar in your library</h2>
       <ul className="similar-strip">
-        {artists.map((artist) => (
-          <li key={artist.id}>
+        {artists.map((artist, index) => (
+          <li key={artist.id} className="similar-strip-item--enter" style={{ "--i": index } as CSSProperties}>
             <ArtistCard
               id={artist.id}
               name={artist.name}

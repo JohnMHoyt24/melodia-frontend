@@ -846,3 +846,161 @@
   justify-content: center;
   margin-top: 14px;
 }
+
+/* Motion: content eases in as it arrives instead of popping in. Every entrance animation
+   is behind no-preference - the global reduced-motion rule zeroes durations but not
+   delays, so staggered items would otherwise appear one at a time. */
+
+/* Scrolling a message to the top (on send) clears the fixed user bar. */
+.message {
+  scroll-margin-top: 88px;
+}
+
+.jump-to-latest {
+  position: fixed;
+  left: 50%;
+  bottom: var(--space-5);
+  z-index: 25;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 40px;
+  padding: 8px 16px;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text-h);
+  background: var(--surface-solid);
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-full);
+  box-shadow: var(--shadow-3);
+  transition: background var(--transition), color var(--transition);
+}
+
+.jump-to-latest:hover {
+  color: var(--accent);
+  background: var(--surface-hover);
+}
+
+.skeleton {
+  display: block;
+  background: var(--surface-hover);
+  border-radius: var(--radius-sm);
+}
+
+.skeleton-line {
+  height: 0.9em;
+  width: 70%;
+  margin: 8px 0;
+}
+
+.skeleton-line--short {
+  width: 40%;
+}
+
+.skeleton-line--heading {
+  height: 1.4rem;
+  width: 55%;
+  margin: 4px 0 14px;
+}
+
+.skeleton-line--title {
+  height: 2.6rem;
+  width: min(70%, 420px);
+  margin: var(--space-5) 0 var(--space-3);
+  border-radius: var(--radius-md);
+}
+
+.skeleton.album-cover,
+.skeleton-square {
+  aspect-ratio: 1;
+  border-radius: var(--radius-md);
+}
+
+.artist-hero--skeleton {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--space-5) 0 var(--space-2);
+}
+
+.tracklist-skeleton {
+  padding: 2px 0;
+}
+
+.auto-height {
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .message {
+    animation: fade-in 280ms ease-out both;
+  }
+
+  .message--live.message--user {
+    animation: rise 360ms cubic-bezier(0.2, 0, 0, 1) both;
+  }
+
+  .reveal-word {
+    animation: word-in 380ms ease-out both;
+  }
+
+  .message--live .artist-grid > li,
+  .characteristics {
+    animation: rise 420ms cubic-bezier(0.2, 0, 0, 1) both;
+  }
+
+  .thinking,
+  .jump-to-latest,
+  .tracklist--enter {
+    animation: fade-in 300ms ease-out both;
+  }
+
+  .album--enter,
+  .similar-strip-item--enter {
+    animation: rise 420ms cubic-bezier(0.2, 0, 0, 1) both;
+    animation-delay: calc(var(--i, 0) * 60ms);
+  }
+
+  .characteristic-fill {
+    transform-origin: left;
+    animation: grow-x 700ms 150ms cubic-bezier(0.2, 0, 0, 1) both;
+  }
+
+  .skeleton {
+    animation: shimmer 1.4s ease-in-out infinite;
+  }
+
+  .auto-height {
+    transition: height 320ms cubic-bezier(0.2, 0, 0, 1);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes word-in {
+  from {
+    opacity: 0;
+    filter: blur(3px);
+  }
+}
+
+@keyframes grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes shimmer {
+  0%,
+  100% {
+    opacity: 0.5;
+  }
+  50% {
+    opacity: 1;
+  }
+}
