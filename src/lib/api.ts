@@ -126,6 +126,63 @@ export interface ChatThreadDetail extends ChatThreadSummary {
   messages: ChatMessage[];
 }
 
+export interface ChatStreamHandlers {
+  // New threads only: the thread now exists (fires just before onMessage).
+  onThread?: (thread: ChatThreadSummary) => void;
+  // The reply, as soon as Gemini answers; recommended_artists is still null here.
+  onMessage: (message: ChatMessage) => void;
+  // One per verified suggestion, in the order verification finishes.
+  onArtist: (artist: RecommendedArtist) => void;
+  // The saved message with its final, ordered recommended_artists.
+  onDone: (message: ChatMessage) => void;
+}
+
+// Runs one chat turn over Server-Sent Events (see app/api/chat.py). EventSource can't
+// POST or send an Authorization header, so this reads the fetch body stream itself.
+async function streamTurn(
+  path: string,
+  message: string,
+  handlers: ChatStreamHandlers,
+): Promise<void> {
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+  if (!token) throw new Error("Not signed in");
+
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ message }),
+  });
+  if (!response.ok || !response.body) {
+    throw new Error(`POST ${path} failed: ${response.status}`);
+  }
+
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += value;
+    let boundary: number;
+    while ((boundary = buffer.indexOf("\n\n")) !== -1) {
+      const frame = buffer.slice(0, boundary);
+      buffer = buffer.slice(boundary + 2);
+      let event = "message";
+      let payload = "";
+      for (const line of frame.split("\n")) {
+        if (line.startsWith("event: ")) event = line.slice(7);
+        else if (line.startsWith("data: ")) payload += line.slice(6);
+      }
+      const parsed = JSON.parse(payload);
+      if (event === "thread") handlers.onThread?.(parsed);
+      else if (event === "message") handlers.onMessage(parsed);
+      else if (event === "artist") handlers.onArtist(parsed);
+      else if (event === "done") handlers.onDone(parsed);
+      else if (event === "error") throw new Error(parsed.detail ?? "Chat turn failed");
+    }
+  }
+}
+
 export const api = {
   health: () => request<HealthStatus>("/health"),
   listArtists: () => request<Artist[]>("/artists"),
@@ -166,6 +223,12 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ message }),
     }),
+  // Streamed versions of createThread / postMessage: the reply shows before the
+  // suggested artists are verified.
+  streamNewThread: (message: string, handlers: ChatStreamHandlers) =>
+    streamTurn("/chat/threads/stream", message, handlers),
+  streamMessage: (threadId: string, message: string, handlers: ChatStreamHandlers) =>
+    streamTurn(`/chat/threads/${threadId}/messages/stream`, message, handlers),
   deleteThread: (threadId: string) =>
     authedRequest<void>(`/chat/threads/${threadId}`, { method: "DELETE" }),
 };

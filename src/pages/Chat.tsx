@@ -7,7 +7,12 @@ import { Button } from "../components/ui/Button";
 import { DisplayHeading } from "../components/ui/DisplayHeading";
 import { Equalizer } from "../components/ui/Equalizer";
 import { useLibrary } from "../lib/useLibrary";
-import { api, type ChatMessage, type ChatThreadSummary } from "../lib/api";
+import {
+  api,
+  type ChatMessage,
+  type ChatThreadSummary,
+  type RecommendedArtist,
+} from "../lib/api";
 
 const PIN_KEY = "melodia.sidebarPinned";
 
@@ -26,7 +31,8 @@ function readPinned() {
   }
 }
 
-type SendState = "idle" | "sending";
+// "sending": waiting for the reply; "verifying": reply shown, artists still arriving.
+type SendState = "idle" | "sending" | "verifying";
 type ThreadLoadState = "idle" | "loading" | "error";
 
 export function Chat() {
@@ -43,6 +49,10 @@ export function Chat() {
   const [error, setError] = useState<string | null>(null);
   const promptRef = useRef<HTMLTextAreaElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
+  // The thread a streamed turn is writing into. Navigating to a new thread's URL mid-turn
+  // must not refetch it over the in-progress messages, and a turn whose thread the user
+  // has left must stop updating the screen.
+  const streamingThreadRef = useRef<string | null>(null);
 
   function togglePinned() {
     const next = !pinned;
@@ -63,6 +73,8 @@ export function Chat() {
   }, []);
 
   useEffect(() => {
+    if (threadId && threadId === streamingThreadRef.current) return;
+    streamingThreadRef.current = null;
     if (!threadId) {
       setMessages([]);
       return;
@@ -85,7 +97,7 @@ export function Chat() {
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     const trimmed = prompt.trim();
-    if (trimmed.length === 0 || sendState === "sending") return;
+    if (trimmed.length === 0 || sendState !== "idle") return;
 
     setError(null);
     setSendState("sending");
@@ -101,21 +113,63 @@ export function Chat() {
     };
     setMessages((prev) => [...prev, optimisticUserMessage]);
 
+    // Sentinel for a new thread until the server says which id it got.
+    const streamKey = threadId ?? `new-${optimisticUserMessage.id}`;
+    streamingThreadRef.current = streamKey;
+    const isCurrent = (key: string) => streamingThreadRef.current === key;
+    let currentKey = streamKey;
+    let replyId: string | null = null;
+
+    const updateReply = (update: (message: ChatMessage) => ChatMessage) =>
+      setMessages((prev) => prev.map((m) => (m.id === replyId ? update(m) : m)));
+
+    const handlers = {
+      onThread: (thread: ChatThreadSummary) => {
+        if (!isCurrent(currentKey)) return;
+        currentKey = thread.id;
+        streamingThreadRef.current = thread.id;
+        navigate(`/chat/${thread.id}`);
+        refreshThreads();
+      },
+      onMessage: (message: ChatMessage) => {
+        if (!isCurrent(currentKey)) return;
+        replyId = message.id;
+        setMessages((prev) => [...prev, { ...message, recommended_artists: [] }]);
+        setSendState("verifying");
+      },
+      onArtist: (artist: RecommendedArtist) => {
+        if (!isCurrent(currentKey)) return;
+        updateReply((m) => ({
+          ...m,
+          recommended_artists: [...(m.recommended_artists ?? []), artist],
+        }));
+      },
+      onDone: (message: ChatMessage) => {
+        if (!isCurrent(currentKey)) return;
+        updateReply(() => message);
+      },
+    };
+
     try {
       if (!threadId) {
-        const thread = await api.createThread(trimmed);
-        setMessages(thread.messages);
-        navigate(`/chat/${thread.id}`);
+        await api.streamNewThread(trimmed, handlers);
       } else {
-        const assistantMessage = await api.postMessage(threadId, trimmed);
-        setMessages((prev) => [...prev, assistantMessage]);
+        await api.streamMessage(threadId, trimmed, handlers);
       }
       refreshThreads();
     } catch {
-      setError("Couldn't get a reply. Is the backend running?");
-      setMessages((prev) => prev.filter((m) => m.id !== optimisticUserMessage.id));
-      setPrompt(trimmed);
+      if (isCurrent(currentKey)) {
+        if (replyId === null) {
+          setError("Couldn't get a reply. Is the backend running?");
+          setMessages((prev) => prev.filter((m) => m.id !== optimisticUserMessage.id));
+          setPrompt(trimmed);
+        } else {
+          // The reply itself was saved; only some artist cards may be missing.
+          setError("Couldn't finish finding artists for that reply.");
+        }
+      }
     } finally {
+      if (isCurrent(currentKey)) streamingThreadRef.current = null;
       setSendState("idle");
     }
   }
@@ -247,6 +301,12 @@ export function Chat() {
                     </ul>
                   </div>
                 )}
+                {sendState === "verifying" && message.id === messages[messages.length - 1].id && (
+                  <p className="feedback thinking" role="status">
+                    <Equalizer />
+                    Finding artists...
+                  </p>
+                )}
               </div>
             ))}
             {sendState === "sending" && (
@@ -270,8 +330,8 @@ export function Chat() {
             className="input prompt-input"
             rows={3}
           />
-          <Button type="submit" loading={sendState === "sending"}>
-            {sendState === "sending" ? "Listening..." : (
+          <Button type="submit" loading={sendState !== "idle"}>
+            {sendState !== "idle" ? "Listening..." : (
               <>
                 Ask Melodia
                 <Send size={16} aria-hidden="true" />
