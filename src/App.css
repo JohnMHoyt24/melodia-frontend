@@ -618,6 +618,33 @@
   width: 100%;
 }
 
+/* Wider than the other pages so the grid fits several cards per row. */
+#library {
+  max-width: 1120px;
+}
+
+.library-grid {
+  list-style: none;
+  padding: 0;
+  margin: var(--space-5) 0 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: var(--space-4);
+  text-align: left;
+
+  @media (max-width: 520px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+}
+
+/* Tiles fill their grid column instead of the fixed width used in scrolling strips. */
+.library-grid .artist-card--tile {
+  width: auto;
+  height: 100%;
+  grid-template-rows: auto 1fr auto;
+}
+
 /* Compact so the content below (prompt box, library list) shows without scrolling. */
 #chat-main .hero,
 #library .hero {
@@ -957,7 +984,8 @@
   }
 
   .album--enter,
-  .similar-strip-item--enter {
+  .similar-strip-item--enter,
+  .library-grid-item--enter {
     animation: rise 420ms cubic-bezier(0.2, 0, 0, 1) both;
     animation-delay: calc(var(--i, 0) * 60ms);
   }

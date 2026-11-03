@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { type CSSProperties, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { ArtistCard } from "../components/ui/ArtistCard";
@@ -40,7 +40,24 @@ export function LibraryPage() {
         <p className="tagline">Artists you've saved. They shape your recommendations.</p>
       </div>
 
-      {state === "loading" && <p className="feedback">Loading your library...</p>}
+      {state === "loading" && (
+        <>
+          <p className="visually-hidden" role="status">
+            Loading your library...
+          </p>
+          <ul className="library-grid" aria-hidden="true">
+            {Array.from({ length: 8 }, (_, index) => (
+              <li key={index}>
+                <div className="artist-card artist-card--tile card">
+                  <span className="skeleton artist-card-art skeleton-square" />
+                  <span className="skeleton skeleton-line" />
+                  <span className="skeleton skeleton-line skeleton-line--short" />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       {state === "error" && (
         <p className="feedback feedback--error">Couldn't load your library.</p>
       )}
@@ -51,14 +68,19 @@ export function LibraryPage() {
         </p>
       )}
 
-      <ul className="artist-grid">
-        {artists.map((artist) => (
-          <li key={artist.id}>
+      <ul className="library-grid">
+        {artists.map((artist, index) => (
+          <li
+            key={artist.id}
+            className="library-grid-item--enter"
+            style={{ "--i": Math.min(index, 12) } as CSSProperties}
+          >
             <ArtistCard
               id={artist.id}
               name={artist.name}
               genres={artist.genres}
               coverUrl={artist.cover_url}
+              layout="tile"
               meta={`Added ${new Date(artist.added_at).toLocaleDateString()}`}
               actions={
                 <Button
