@@ -1,6 +1,6 @@
-import { type CSSProperties, useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
+﻿import { type CSSProperties, useEffect, useState } from "react";
+import { useParams } from "react-router-dom";
+import { BackLink } from "../components/BackLink";
 import { CharacteristicBars } from "../components/CharacteristicBars";
 import { AutoHeight } from "../components/ui/AutoHeight";
 import { Button } from "../components/ui/Button";
@@ -147,12 +147,7 @@ export function ArtistPage() {
       .catch(() => setAlbumsState("error"));
   }
 
-  const backLink = (
-    <Link to="/" className="back-link">
-      <ArrowLeft size={16} aria-hidden="true" />
-      Back to Melodia
-    </Link>
-  );
+  const backLink = <BackLink />;
 
   if (state === "loading") {
     return (

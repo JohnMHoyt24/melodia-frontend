@@ -8,6 +8,7 @@ import {
 } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowDown, Pin, Plus, Send, X } from "lucide-react";
+import { rememberChat } from "../lib/lastChat";
 import { LibraryButton } from "../components/LibraryButton";
 import { ArtistCard } from "../components/ui/ArtistCard";
 import { Button } from "../components/ui/Button";
@@ -93,6 +94,11 @@ export function Chat() {
   useEffect(() => {
     refreshThreads();
   }, []);
+
+  // Separate from the load below, which skips threads created mid-stream.
+  useEffect(() => {
+    rememberChat(threadId);
+  }, [threadId]);
 
   useEffect(() => {
     if (threadId && threadId === streamingThreadRef.current) return;

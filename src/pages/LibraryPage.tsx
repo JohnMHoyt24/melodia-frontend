@@ -1,6 +1,6 @@
-import { type CSSProperties, useEffect, useRef, useState } from "react";
+﻿import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
+import { BackLink } from "../components/BackLink";
 import { ArtistCard } from "../components/ui/ArtistCard";
 import { Button } from "../components/ui/Button";
 import { DisplayHeading } from "../components/ui/DisplayHeading";
@@ -75,10 +75,7 @@ export function LibraryPage() {
 
   return (
     <section id="library">
-      <Link to="/" className="back-link">
-        <ArrowLeft size={16} aria-hidden="true" />
-        Back to Melodia
-      </Link>
+      <BackLink />
       <div className="hero">
         <DisplayHeading ghost="Library" eyebrow="Your collection">
           My library

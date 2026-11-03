@@ -1,6 +1,5 @@
-import { type ChangeEvent, type FormEvent, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
+﻿import { type ChangeEvent, type FormEvent, useEffect, useState } from "react";
+import { BackLink } from "../components/BackLink";
 import { Button } from "../components/ui/Button";
 import { TextAreaField, TextField } from "../components/ui/Field";
 import { AVATAR_EXTENSIONS, AVATAR_MAX_BYTES, type Profile, useAuth } from "../lib/auth";
@@ -84,10 +83,7 @@ export function ProfilePage() {
 
   return (
     <div id="profile">
-      <Link to="/" className="back-link">
-        <ArrowLeft size={16} aria-hidden="true" />
-        Back to chat
-      </Link>
+      <BackLink />
       <h1>Your profile</h1>
       <p className="tagline">Tell Melodia a little about yourself.</p>
 
