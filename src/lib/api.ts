@@ -198,7 +198,11 @@ export const api = {
     request<AnalysisStatus>(`/artists/${artistId}/analysis`, { method: "POST" }),
   analysisStatus: (artistId: string) =>
     request<AnalysisStatus>(`/artists/${artistId}/analysis`),
-  listLibrary: () => authedRequest<LibraryArtist[]>("/library"),
+  // Newest first, one page at a time (the library page shows each page as it arrives).
+  listLibrary: (offset = 0, limit = 12) =>
+    authedRequest<LibraryArtist[]>(`/library?offset=${offset}&limit=${limit}`),
+  // Just the ids - enough for "In library" state on cards elsewhere.
+  libraryIds: () => authedRequest<string[]>("/library/ids"),
   addToLibrary: (artistId: string) =>
     authedRequest<LibraryArtist>(`/library/${artistId}`, { method: "PUT" }),
   removeFromLibrary: (artistId: string) =>

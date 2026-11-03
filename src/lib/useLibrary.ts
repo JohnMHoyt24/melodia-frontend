@@ -17,9 +17,9 @@ export function useLibrary() {
     if (!userId) return;
     let cancelled = false;
     api
-      .listLibrary()
+      .libraryIds()
       .then((list) => {
-        if (!cancelled) setIds(new Set(list.map((artist) => artist.id)));
+        if (!cancelled) setIds(new Set(list));
       })
       .catch(() => undefined);
     return () => {
