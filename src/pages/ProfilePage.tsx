@@ -1,5 +1,6 @@
 ﻿import { type ChangeEvent, type FormEvent, useEffect, useState } from "react";
 import { BackLink } from "../components/BackLink";
+import { SpotifyConnection } from "../components/SpotifyConnection";
 import { Button } from "../components/ui/Button";
 import { TextAreaField, TextField } from "../components/ui/Field";
 import { AVATAR_EXTENSIONS, AVATAR_MAX_BYTES, type Profile, useAuth } from "../lib/auth";
@@ -160,6 +161,8 @@ export function ProfilePage() {
           {saveState === "saving" ? "Saving..." : "Save profile"}
         </Button>
       </form>
+
+      <SpotifyConnection />
     </div>
   );
 }

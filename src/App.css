@@ -2,6 +2,8 @@
 #artist,
 #auth,
 #library,
+#playlists,
+#playlist,
 #profile {
   padding: var(--space-5) var(--space-5) var(--space-8);
   max-width: 760px;
@@ -1031,4 +1033,423 @@
   50% {
     opacity: 1;
   }
+}
+
+/* Playlists */
+
+#playlists,
+#playlist {
+  padding-top: 72px;
+}
+
+#playlists .hero,
+#playlist .hero {
+  --fs-display: clamp(2rem, 1.1rem + 3vw, 3.25rem);
+}
+
+.playlist-create {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  margin-top: var(--space-5);
+}
+
+.playlist-create form {
+  display: flex;
+  gap: var(--space-2);
+  flex: 1 1 280px;
+}
+
+.playlist-create .input {
+  flex: 1;
+  min-width: 0;
+}
+
+.playlist-create-or {
+  color: var(--text-muted);
+}
+
+.playlist-grid {
+  list-style: none;
+  padding: 0;
+  margin: var(--space-5) 0 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--space-4);
+  text-align: left;
+}
+
+.playlist-card {
+  position: relative;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+}
+
+.playlist-card:hover {
+  background: var(--surface-hover);
+}
+
+.playlist-card-link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-h);
+  font-weight: 700;
+  font-size: 1.1rem;
+  background-image: none;
+}
+
+/* The whole card is the link's hit area; the Spotify link sits above it. */
+.playlist-card-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.playlist-card .spotify-link {
+  position: relative;
+  margin-top: auto;
+}
+
+.playlist-card-icon {
+  flex: none;
+  color: var(--accent-2);
+}
+
+.playlist-card-description {
+  color: var(--text);
+  margin: 0;
+}
+
+.playlist-card-meta {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  margin: 0;
+}
+
+.spotify-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.playlist-meta {
+  color: var(--text-muted);
+  margin-top: var(--space-2);
+}
+
+.playlist-actions,
+.playlist-rename {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.playlist-rename .input {
+  flex: 1 1 240px;
+  font-size: 1.25rem;
+}
+
+.spotify-export {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  margin-top: var(--space-5);
+  text-align: left;
+}
+
+.spotify-export-text {
+  flex: 1 1 280px;
+}
+
+.spotify-export-text h2,
+.spotify-connection h2 {
+  font-size: 1.1rem;
+  margin: 0 0 var(--space-1);
+}
+
+.spotify-export-text p {
+  margin: var(--space-1) 0 0;
+  color: var(--text-muted);
+}
+
+.spotify-export-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.playlist-tracks {
+  list-style: none;
+  padding: 0;
+  margin: var(--space-5) 0 0;
+  display: grid;
+  gap: var(--space-2);
+  text-align: left;
+}
+
+.playlist-track {
+  display: grid;
+  grid-template-columns: 2ch 44px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+
+  @media (max-width: 520px) {
+    grid-template-columns: 2ch minmax(0, 1fr) auto;
+
+    .playlist-track-art,
+    .playlist-track-length {
+      display: none;
+    }
+  }
+}
+
+.playlist-track-number {
+  color: var(--text-muted);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.playlist-track-art {
+  width: 44px;
+  font-size: 0.9rem;
+  border-radius: var(--radius-sm);
+}
+
+.playlist-track-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.playlist-track-title {
+  color: var(--text-h);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.playlist-track-sub {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.playlist-track-length {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.playlist-track-actions {
+  display: flex;
+}
+
+.playlist-track-badge {
+  margin-left: var(--space-2);
+  padding: 1px 8px;
+  border-radius: var(--radius-full);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--accent-2);
+  background: var(--gold-bg);
+  white-space: nowrap;
+}
+
+/* Chat: a playlist Melodia drafted. */
+.playlist-proposal {
+  margin-top: var(--space-3);
+  padding: var(--space-4);
+  text-align: left;
+}
+
+.playlist-proposal-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.playlist-proposal-header h3 {
+  margin: 0;
+  color: var(--text-h);
+}
+
+.playlist-proposal .playlist-card-description {
+  margin-top: var(--space-2);
+}
+
+.playlist-proposal-tracks {
+  margin: var(--space-3) 0 0;
+  padding-left: 22px;
+}
+
+.playlist-proposal-tracks li {
+  padding: 2px 0;
+}
+
+.playlist-proposal-more {
+  list-style: none;
+  color: var(--text-muted);
+}
+
+.playlist-proposal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+/* Profile: Spotify connection. */
+.spotify-connection {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  margin-top: var(--space-5);
+}
+
+.spotify-connection p {
+  margin: 0;
+}
+
+/* Artist page: add to playlist. */
+.album-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+}
+
+.tracklist-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.tracklist-item .tracklist-title {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Track-row buttons stay out of the way until the row is hovered or focused. */
+.tracklist-item .add-to-playlist-trigger {
+  opacity: 0;
+  transition: opacity var(--transition);
+}
+
+.tracklist-item:hover .add-to-playlist-trigger,
+.tracklist-item:focus-within .add-to-playlist-trigger,
+.add-to-playlist-trigger[aria-expanded="true"] {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .tracklist-item .add-to-playlist-trigger {
+    opacity: 1;
+  }
+}
+
+.add-to-playlist {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.add-to-playlist-notice {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: 0.85rem;
+  color: var(--accent-2);
+  white-space: nowrap;
+}
+
+.add-to-playlist-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 20;
+  width: 260px;
+  padding: 6px;
+  background: var(--surface-solid);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-3);
+  text-align: left;
+}
+
+.add-to-playlist-menu ul {
+  list-style: none;
+  margin: 0 0 6px;
+  padding: 0 0 6px;
+  max-height: 240px;
+  overflow-y: auto;
+  border-bottom: 1px solid var(--border);
+}
+
+.add-to-playlist-menu li button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  color: var(--text-h);
+  text-align: left;
+}
+
+.add-to-playlist-menu li button:hover:not(:disabled),
+.add-to-playlist-menu li button:focus-visible {
+  color: var(--accent);
+  background: var(--accent-bg);
+}
+
+.add-to-playlist-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.add-to-playlist-count {
+  color: var(--text-muted);
+  font-weight: 400;
+  font-size: 0.85rem;
+}
+
+.add-to-playlist-hint {
+  margin: 6px 8px;
+  color: var(--text-muted);
+}
+
+.add-to-playlist-new {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.add-to-playlist-new .input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 10px;
 }

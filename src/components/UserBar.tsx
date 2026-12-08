@@ -1,6 +1,6 @@
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ChevronDown, Library, LogOut, UserRound } from "lucide-react";
+import { ChevronDown, Library, ListMusic, LogOut, UserRound } from "lucide-react";
 import { useAuth } from "../lib/auth";
 
 export function UserBar() {
@@ -66,6 +66,10 @@ export function UserBar() {
           <Link to="/library" role="menuitem" onClick={() => setOpen(false)}>
             <Library size={16} aria-hidden="true" />
             My library
+          </Link>
+          <Link to="/playlists" role="menuitem" onClick={() => setOpen(false)}>
+            <ListMusic size={16} aria-hidden="true" />
+            My playlists
           </Link>
           <Link to="/profile" role="menuitem" onClick={() => setOpen(false)}>
             <UserRound size={16} aria-hidden="true" />

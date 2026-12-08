@@ -7,6 +7,8 @@ import { ArtistPage } from "./pages/ArtistPage";
 import { AuthPage } from "./pages/AuthPage";
 import { Chat } from "./pages/Chat";
 import { LibraryPage } from "./pages/LibraryPage";
+import { PlaylistPage } from "./pages/PlaylistPage";
+import { PlaylistsPage } from "./pages/PlaylistsPage";
 import { ResetPasswordPage } from "./pages/ResetPasswordPage";
 import { ProfilePage } from "./pages/ProfilePage";
 
@@ -53,6 +55,22 @@ function App() {
         element={
           <RequireAuth>
             <LibraryPage />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/playlists"
+        element={
+          <RequireAuth>
+            <PlaylistsPage />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/playlists/:playlistId"
+        element={
+          <RequireAuth>
+            <PlaylistPage />
           </RequireAuth>
         }
       />

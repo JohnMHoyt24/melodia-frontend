@@ -10,6 +10,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowDown, Pin, Plus, Send, X } from "lucide-react";
 import { rememberChat } from "../lib/lastChat";
 import { LibraryButton } from "../components/LibraryButton";
+import { PlaylistProposalCard } from "../components/PlaylistProposalCard";
 import { ArtistCard } from "../components/ui/ArtistCard";
 import { Button } from "../components/ui/Button";
 import { DisplayHeading } from "../components/ui/DisplayHeading";
@@ -20,6 +21,7 @@ import {
   api,
   type ChatMessage,
   type ChatThreadSummary,
+  type PlaylistProposal,
   type RecommendedArtist,
 } from "../lib/api";
 
@@ -30,6 +32,7 @@ const DEFAULT_PROMPTS = [
   "Help me discover new music",
   "Find artists similar to my library",
   "Surprise me with something different",
+  "Make me a playlist from my library",
 ];
 
 function prefersReducedMotion() {
@@ -207,6 +210,10 @@ export function Chat() {
           recommended_artists: [...(m.recommended_artists ?? []), artist],
         }));
       },
+      onPlaylistProposal: (proposal: PlaylistProposal) => {
+        if (!isCurrent(currentKey)) return;
+        updateReply((m) => ({ ...m, playlist_proposal: proposal }));
+      },
       onDone: (message: ChatMessage) => {
         if (!isCurrent(currentKey)) return;
         // Keep the cards in the order they streamed in, so none jump into a new slot now;
@@ -362,6 +369,9 @@ export function Chat() {
                       </li>
                     ))}
                   </ul>
+                )}
+                {message.playlist_proposal && (
+                  <PlaylistProposalCard proposal={message.playlist_proposal} />
                 )}
                 {message.sources && message.sources.length > 0 && (
                   <div className="message-sources">

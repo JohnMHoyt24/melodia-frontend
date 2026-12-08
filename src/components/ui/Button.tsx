@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes } from "react";
+import type { ButtonHTMLAttributes, Ref } from "react";
 import { LoaderCircle } from "lucide-react";
 
 type Variant = "primary" | "secondary" | "ghost" | "icon";
@@ -9,6 +9,8 @@ interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
   size?: Size;
   // Disables the button and marks it busy; keep the label meaningful ("Saving...").
   loading?: boolean;
+  // React 19 passes ref as a plain prop; it lands on the <button> via ...rest.
+  ref?: Ref<HTMLButtonElement>;
 }
 
 export function Button({
