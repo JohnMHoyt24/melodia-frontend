@@ -1,0 +1,23 @@
+# Render Blueprint: the frontend as a free static site (https://render.com/docs/blueprint-spec).
+#
+# VITE_* values are compiled into the bundle at build time, so changing one needs a
+# redeploy. Values marked `sync: false` are asked for when the Blueprint is created.
+
+services:
+  - type: web
+    name: melodia-web
+    runtime: static
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./dist
+    # BrowserRouter: serve index.html for every path so reloading /playlists/... works.
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_BASE_URL      # the API's Render URL, e.g. https://melodia-api.onrender.com
+        sync: false
+      - key: VITE_SUPABASE_URL
+        sync: false
+      - key: VITE_SUPABASE_ANON_KEY
+        sync: false
