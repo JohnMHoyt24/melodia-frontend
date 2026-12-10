@@ -255,6 +255,18 @@ export interface SpotifyExportResult {
   unmatched: string[];
 }
 
+// Soundiiz's names for the services it can write to; null lets the user pick there.
+export type SoundiizDestination = "spotify" | "ytmusic" | "applemusicapp";
+
+export interface SoundiizLink {
+  part: number;
+  // Soundiiz's import page: the user signs into the service there and confirms.
+  url: string;
+  // Unix seconds (links last 24 hours).
+  expires_at: number;
+  track_count: number;
+}
+
 export interface SpotifyStatus {
   // False until the server has Spotify app credentials.
   configured: boolean;
@@ -431,7 +443,14 @@ export const api = {
     artist_ids?: string[];
     tracks_per_artist?: number;
   }) => authedRequest<PlaylistGenerateAccepted>("/playlists/generate", jsonBody("POST", body)),
-  // Wait for the job; its result is a SpotifyExportResult.
+  // One import link per 200 tracks; nothing is written until the user confirms there.
+  exportViaSoundiiz: (id: string, destination: SoundiizDestination | null) =>
+    authedRequest<{ links: SoundiizLink[]; track_count: number }>(
+      `/playlists/${id}/export/soundiiz`,
+      jsonBody("POST", { destination }),
+    ),
+  // Direct export (needs Premium on the Spotify app's owner). Wait for the job; its
+  // result is a SpotifyExportResult.
   exportToSpotify: (id: string) =>
     authedRequest<JobAccepted>(`/playlists/${id}/export/spotify`, { method: "POST" }),
 

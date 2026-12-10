@@ -162,7 +162,8 @@ export function ProfilePage() {
         </Button>
       </form>
 
-      <SpotifyConnection />
+      {/* Only useful for direct export, which needs Spotify Premium (see PlaylistPage). */}
+      {import.meta.env.VITE_SPOTIFY_DIRECT_EXPORT === "true" && <SpotifyConnection />}
     </div>
   );
 }

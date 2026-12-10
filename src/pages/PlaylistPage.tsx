@@ -1,28 +1,21 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import { ArrowDown, ArrowUp, ExternalLink, Pencil, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Pencil, Trash2, X } from "lucide-react";
 import { BackLink } from "../components/BackLink";
+import { SendToService } from "../components/SendToService";
+import { SpotifyExportCard } from "../components/SpotifyExportCard";
 import { Button } from "../components/ui/Button";
 import { CoverArt } from "../components/ui/CoverArt";
 import { DisplayHeading } from "../components/ui/DisplayHeading";
 import { Equalizer } from "../components/ui/Equalizer";
-import {
-  api,
-  ApiError,
-  type PlaylistGenerateAccepted,
-  type PlaylistDetail,
-  type SpotifyExportResult,
-  type SpotifyStatus,
-} from "../lib/api";
+import { api, ApiError, type PlaylistGenerateAccepted, type PlaylistDetail } from "../lib/api";
 import { JobError, waitForJob } from "../lib/jobs";
-import { connectSpotify } from "../lib/spotify";
 
 type LoadState = "loading" | "done" | "missing" | "error";
-type ExportState =
-  | { kind: "idle" }
-  | { kind: "running"; message: string | null }
-  | { kind: "done"; result: SpotifyExportResult }
-  | { kind: "error"; message: string; reconnect: boolean };
+
+// Direct export needs Premium on the Spotify app's owner; until then playlists go out
+// through Soundiiz (SendToService). Set VITE_SPOTIFY_DIRECT_EXPORT=true to show it.
+const DIRECT_SPOTIFY_EXPORT = import.meta.env.VITE_SPOTIFY_DIRECT_EXPORT === "true";
 
 function formatDuration(ms: number | null): string {
   if (!ms) return "";
@@ -48,8 +41,6 @@ export function PlaylistPage() {
   const [editing, setEditing] = useState(false);
   const [nameDraft, setNameDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [spotify, setSpotify] = useState<SpotifyStatus | null>(null);
-  const [exportState, setExportState] = useState<ExportState>({ kind: "idle" });
   const [unmatched, setUnmatched] = useState<Set<string>>(new Set());
   const pageSignal = useRef(new AbortController());
 
@@ -71,10 +62,6 @@ export function PlaylistPage() {
         if (signal.aborted) return;
         setState(err instanceof ApiError && err.status === 404 ? "missing" : "error");
       });
-    api
-      .spotifyStatus()
-      .then((status) => !signal.aborted && setSpotify(status))
-      .catch(() => undefined);
 
     if (buildJob && buildJob.playlist_id === playlistId) {
       waitForJob(buildJob, { signal, onUpdate: (job) => setBuilding(job.message ?? "Working") })
@@ -146,44 +133,6 @@ export function PlaylistPage() {
     }
   }
 
-  async function handleExport() {
-    if (!playlist) return;
-    const { signal } = pageSignal.current;
-    setExportState({ kind: "running", message: null });
-    try {
-      const accepted = await api.exportToSpotify(playlist.id);
-      const job = await waitForJob(accepted, {
-        signal,
-        onUpdate: (update) => setExportState({ kind: "running", message: update.message }),
-      });
-      const result = job.result as unknown as SpotifyExportResult;
-      setUnmatched(new Set(result.unmatched));
-      setExportState({ kind: "done", result });
-      const refreshed = await api.getPlaylist(playlist.id);
-      if (!signal.aborted) setPlaylist(refreshed);
-    } catch (err) {
-      if (signal.aborted) return;
-      const code = err instanceof JobError ? err.code : null;
-      const reconnect =
-        code === "spotify_reconnect" ||
-        code === "spotify_not_connected" ||
-        (err instanceof ApiError && err.status === 409);
-      setExportState({
-        kind: "error",
-        reconnect,
-        message: reconnect
-          ? "Spotify needs to be reconnected before exporting."
-          : "Couldn't export to Spotify. Try again?",
-      });
-    }
-  }
-
-  function startConnect() {
-    connectSpotify().catch(() =>
-      setExportState({ kind: "error", reconnect: true, message: "Couldn't reach Spotify." }),
-    );
-  }
-
   if (state === "loading") {
     return (
       <section id="playlist">
@@ -207,7 +156,6 @@ export function PlaylistPage() {
   }
 
   const length = totalMinutes(playlist);
-  const exporting = exportState.kind === "running";
 
   return (
     <section id="playlist">
@@ -260,68 +208,15 @@ export function PlaylistPage() {
         </div>
       </div>
 
-      <div className="spotify-export card">
-        <div className="spotify-export-text">
-          <h2>Spotify</h2>
-          {spotify === null ? (
-            <p>Checking your Spotify connection...</p>
-          ) : !spotify.configured ? (
-            <p>Spotify export isn't set up on this server yet.</p>
-          ) : !spotify.connected ? (
-            <p>Connect your Spotify account to send this playlist there.</p>
-          ) : playlist.spotify_url ? (
-            <p>Exported before. Exporting again updates the Spotify playlist to match.</p>
-          ) : (
-            <p>Creates a private playlist on your Spotify account.</p>
-          )}
-          {exportState.kind === "running" && (
-            <p className="thinking" role="status">
-              <Equalizer />
-              {exportState.message ?? "Matching tracks on Spotify"}...
-            </p>
-          )}
-          {exportState.kind === "done" && (
-            <p role="status">
-              Matched {exportState.result.matched} of{" "}
-              {exportState.result.matched + exportState.result.unmatched.length} tracks
-              {exportState.result.unmatched.length > 0 &&
-                ". The rest aren't on Spotify, and are marked below"}
-              .
-            </p>
-          )}
-          {exportState.kind === "error" && (
-            <p className="feedback--error" role="alert">
-              {exportState.message}
-            </p>
-          )}
-        </div>
-        <div className="spotify-export-actions">
-          {spotify?.configured &&
-            (spotify.connected && !(exportState.kind === "error" && exportState.reconnect) ? (
-              <Button
-                onClick={handleExport}
-                loading={exporting}
-                disabled={playlist.tracks.length === 0 || building !== null}
-              >
-                {exporting
-                  ? "Exporting..."
-                  : playlist.spotify_url
-                    ? "Update on Spotify"
-                    : "Export to Spotify"}
-              </Button>
-            ) : (
-              <Button onClick={startConnect}>
-                {spotify.connected ? "Reconnect Spotify" : "Connect Spotify"}
-              </Button>
-            ))}
-          {playlist.spotify_url && (
-            <a className="spotify-link" href={playlist.spotify_url} target="_blank" rel="noreferrer">
-              Open in Spotify
-              <ExternalLink size={14} aria-hidden="true" />
-            </a>
-          )}
-        </div>
-      </div>
+      <SendToService playlist={playlist} disabled={building !== null} />
+      {DIRECT_SPOTIFY_EXPORT && (
+        <SpotifyExportCard
+          playlist={playlist}
+          disabled={building !== null}
+          onExported={setPlaylist}
+          onUnmatched={setUnmatched}
+        />
+      )}
 
       {error && (
         <p className="feedback feedback--error" role="alert">
